@@ -1,10 +1,8 @@
 # Projecte-Zero
 
-Proyecto **P0.0 – Desplegament de la infraestructura** del grupo ASIXc2C-G05: despliegue de una infraestructura de red multicapa (WAN, DMZ e INTRANET) para el dominio `sitioitb.cat`, con servicios web, FTP, base de datos, DNS y DHCP.
+Proyecto **P0.0 – Desplegament de la infraestructura** del grupo `ASIXc2C-G05`: despliegue de una infraestructura de red multicapa (WAN, DMZ e INTRANET) para el dominio `sitioitb.cat`, con servicios web, FTP, base de datos, DNS, DHCP y monitorización.
 
 ![Estructura de la red.](Imagenes/RedProyecto.png)
-
-> **Pendiente:** el enunciado pide que el repositorio se llame `P0.0-ASIXc2gC-Gnn` (`g` = grupo A o B, `nn` = número de grupo). Hay que renombrarlo en GitHub (Settings, General, Repository name), corregir el nombre del grupo en este párrafo y actualizar la URL del `git clone` en [Control de versiones](docs/administrador/git.md).
 
 > Las credenciales que aparecen en este documento (`bchecker` / `bchecker121`) son las que fija el enunciado y se usan **solo en el entorno de laboratorio**.
 
@@ -59,11 +57,12 @@ La documentación está separada según quién la va a leer:
 ```
 projecte-zero/
 ├── README.md                      portada e índice de la documentación
-├── Imagenes/                      esquema de red y gifs de los servicios
+├── Imagenes/                      esquema de red, gifs de servicios y capturas
 │   ├── RedProyecto.png
 │   ├── webserver.gif
 │   ├── ftpserver.gif
-│   └── db_dns_dhcp_server.gif
+│   ├── db_dns_dhcp_server.gif
+│   └── proofhub/                  capturas de los 3 sprints en ProofHub
 ├── docs/
 │   ├── tecnica/                   documentación técnica
 │   │   ├── README.md
