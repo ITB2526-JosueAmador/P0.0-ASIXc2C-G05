@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Equipamientos Educativos de Barcelona · sitioitb.cat</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <h1>Equipamientos educativos de Barcelona</h1>
+      <p class="subtitle">Portal de consulta · Infraestructura <code>sitioitb.cat</code> (Open Data BCN en MySQL)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <form class="filters" method="get" action="/">
+      <input
+        type="text"
+        name="q"
+        value="{{ query_text }}"
+        placeholder="Buscar por nombre, calle, barrio o institución..."
+        aria-label="Buscar equipamiento"
+      >
+      {% if districts %}
+      <select name="districte" aria-label="Filtrar por distrito">
+        <option value="">Todos los distritos</option>
+        {% for d in districts %}
+        <option value="{{ d }}" {% if d == district_filter %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <button type="submit">Buscar</button>
+      {% if query_text or district_filter %}
+      <a class="btn-reset" href="/">Limpiar</a>
+      {% endif %}
+    </form>
+
+    {% if error %}
+    <div class="alert-error">{{ error }}</div>
+    {% else %}
+    <p class="summary">
+      Mostrando <strong>{{ rows|length }}</strong> de <strong>{{ total_rows }}</strong> resultados
+      (página {{ page }} de {{ total_pages }}).
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {% for _, label in columns %}
+            <th>{{ label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            {% for col, _ in columns %}
+            <td>{{ row[col] or "—" }}</td>
+            {% endfor %}
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="{{ columns|length }}" class="empty">No se han encontrado equipamientos con ese criterio.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if total_pages > 1 %}
+    <nav class="pagination" aria-label="Paginación">
+      {% if page > 1 %}
+      <a href="/?q={{ query_text|urlencode }}&districte={{ district_filter|urlencode }}&page={{ page - 1 }}">Anterior</a>
+      {% endif %}
+      <span>Página {{ page }} / {{ total_pages }}</span>
+      {% if page < total_pages %}
+      <a href="/?q={{ query_text|urlencode }}&districte={{ district_filter|urlencode }}&page={{ page + 1 }}">Siguiente</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -6,7 +6,7 @@ Guía para las personas que usan los equipos de la INTRANET. No hacen falta cono
 
 | Servicio | Dirección | Para qué sirve |
 | :--- | :--- | :--- |
-| Web de equipamientos educativos | `http://sitioitb.cat` | Consultar los equipamientos educativos de Barcelona |
+| Web de equipamientos educativos | `http://sitioitb.cat` (o `https://sitioitb.cat`) | Consultar los equipamientos educativos de Barcelona |
 | FTP | `ftp.sitioitb.cat` (puerto 21) | Subir y descargar ficheros con el usuario y la contraseña que da el administrador |
 | Red | Automática | El equipo recibe su configuración al conectarse |
 

@@ -35,7 +35,7 @@ La documentación está separada según quién la va a leer:
   - [Router R-NNC](docs/administrador/router.md)
   - [Servidor web W-NNC](docs/administrador/web.md)
   - [Servidor FTP F-NNC](docs/administrador/ftp.md)
-  - [Servidor B-NNC (BBDD, DNS, DHCP y SSH)](docs/administrador/b-nnc.md)
+  - [Servidor B-NNC (BBDD, DNS, DHCP, SSH y monitorización)](docs/administrador/b-nnc.md)
   - [Clientes de la INTRANET](docs/administrador/clientes.md)
   - [Monitorización de red](docs/administrador/monitorizacion.md)
   - [Control de versiones con Git y GitHub](docs/administrador/git.md)
@@ -91,8 +91,13 @@ projecte-zero/
 │   ├── pruebas.md                 plan de pruebas
 │   ├── gestion.md                 planificación, ProofHub, recursos y riesgos
 │   └── fuentes.md                 fuentes y documentación de referencia
-└── scripts/
-    └── b-nnc.sh                   configuración automática de B-NNC
+├── scripts/
+│   └── b-nnc.sh                   configuración automática de B-NNC
+└── web/                           aplicación web de W-NNC
+    ├── app.py                     servidor Flask de consulta a MySQL
+    ├── config.py                  parámetros de conexión a la BD
+    ├── nginx.conf                 configuración de nginx (HTTP/HTTPS y proxy)
+    ├── sitioitb-web.service       servicio systemd (Gunicorn)
+    ├── static/style.css           hoja de estilos
+    └── templates/index.html       interfaz de consulta
 ```
-
-> **Pendiente:** subir la carpeta `scripts/` con `b-nnc.sh`; todavía no está en el repositorio.

@@ -1,29 +1,27 @@
-# Servidor B-NNC (BBDD, DNS, DHCP y SSH)
+# Servidor B-NNC (BBDD, DNS, DHCP, SSH y Monitorización)
 
 ![Gif DDBB, DNS y DHCP Server.](../../Imagenes/db_dns_dhcp_server.gif)
 
-`B-NNC` es una máquina Ubuntu Server 22.04 (jammy) en la INTRANET, con MySQL, DNS, DHCP y SSH en el mismo sistema. Su interfaz `enp3s0` va conectada a la interfaz de la INTRANET del router (`enp4s0`, `10.0.20.1`).
+`B-NNC` es una máquina Ubuntu Server 26.10 en la INTRANET, con MySQL, DNS, DHCP, SSH y la monitorización centralizada (Nagios 4) en el mismo sistema. Su interfaz `enp3s0` va conectada a la interfaz de la INTRANET del router (`enp4s0`, `10.0.20.1`).
 
 El enunciado usa `B-NNC` y `B-NCC` indistintamente, por eso en `/etc/hosts` y en el DNS están los dos nombres.
 
 ## Script automático
 
-Todo lo de esta sección está recogido en un script que se ejecuta con `sudo bash b-nnc.sh` (está en `scripts/b-nnc.sh`). Instala los paquetes, configura los servicios, descarga y carga el CSV, deja la IP fija y al final hace una batería de comprobaciones con `[OK]` / `[FAIL]`. Se puede ejecutar varias veces sin problema. Abajo está explicado paso a paso lo que hace.
-
-> **Pendiente:** la carpeta `scripts/` todavía no está en el repositorio. Hay que subir `b-nnc.sh` antes de la entrega.
+Todo lo de esta sección (incluida la instalación y configuración de Nagios 4 descrita en [Monitorización de red](monitorizacion.md)) está recogido en [`scripts/b-nnc.sh`](../../scripts/b-nnc.sh), que se ejecuta con `sudo bash scripts/b-nnc.sh`. Instala los paquetes, configura los servicios, descarga y carga el CSV, deja la IP fija y al final hace una batería de comprobaciones con `[OK]` / `[FAIL]`. Es idempotente: se puede ejecutar varias veces sin duplicar configuración. Abajo está explicado paso a paso lo que hace.
 
 ## Sistema base y usuario de B-NNC
 
 ```bash
 sudo hostnamectl set-hostname b-nnc
-echo "127.0.1.1 b-nnc.sitioitb.cat b-nnc b-ncc" | sudo tee -a /etc/hosts
+sudo sed -i 's/^127\.0\.1\.1.*/127.0.1.1 b-nnc.sitioitb.cat b-nnc b-ncc/' /etc/hosts
 
 sudo useradd -m -s /bin/bash bchecker
 echo "bchecker:bchecker121" | sudo chpasswd
 sudo usermod -aG sudo bchecker
 ```
 
-Paquetes (los servicios ya venían instalados, solo había que configurarlos):
+Paquetes desde los repositorios oficiales:
 
 ```bash
 sudo apt-get update
@@ -69,7 +67,7 @@ Se entra con `bchecker`. Para GitHub se usa otra clave distinta, explicada en [C
 
 ## DNS (bind9)
 
-En Ubuntu 22.04 el servicio se llama `named` (`bind9` es solo un alias). El requisito del enunciado es que resuelva `R-NCC` y `R` hacia el router.
+En Ubuntu Server 26.10 el servicio se llama `named` (`bind9` es solo un alias). El requisito del enunciado es que resuelva `R-NCC` y `R` hacia el router. Solo atiende consultas de la propia máquina y de la INTRANET (`10.0.20.0/24`); la DMZ no consulta este DNS porque el cortafuegos bloquea el tráfico de DMZ hacia la INTRANET salvo el puerto `3306` de `W-NNC`.
 
 `/etc/bind/named.conf.options`:
 
@@ -77,11 +75,11 @@ En Ubuntu 22.04 el servicio se llama `named` (`bind9` es solo un alias). El requ
 options {
     directory "/var/cache/bind";
     listen-on { 127.0.0.1; 10.0.20.10; };
-    allow-query { 127.0.0.1; 10.0.10.0/24; 10.0.20.0/24; };
+    allow-query { 127.0.0.1; 10.0.20.0/24; };
     recursion yes;
-    allow-recursion { 127.0.0.1; 10.0.10.0/24; 10.0.20.0/24; };
+    allow-recursion { 127.0.0.1; 10.0.20.0/24; };
     forwarders { 8.8.8.8; 1.1.1.1; };
-    dnssec-validation no;
+    dnssec-validation auto;
 };
 ```
 
@@ -113,13 +111,33 @@ www    IN CNAME w-nnc
 ftp    IN CNAME f-nnc
 ```
 
-Las zonas inversas (`db.10.0.20` y `db.10.0.10`) tienen los registros PTR de `r-nnc`, `b-nnc`, `w-nnc` y `f-nnc`.
+Zona inversa de la INTRANET `/etc/bind/db.10.0.20`:
+
+```
+$TTL 86400
+@   IN SOA b-nnc.sitioitb.cat. admin.sitioitb.cat. ( 1 3600 900 604800 86400 )
+@   IN NS  b-nnc.sitioitb.cat.
+1   IN PTR r-nnc.sitioitb.cat.
+10  IN PTR b-nnc.sitioitb.cat.
+```
+
+Zona inversa de la DMZ `/etc/bind/db.10.0.10`:
+
+```
+$TTL 86400
+@   IN SOA b-nnc.sitioitb.cat. admin.sitioitb.cat. ( 1 3600 900 604800 86400 )
+@   IN NS  b-nnc.sitioitb.cat.
+10  IN PTR w-nnc.sitioitb.cat.
+20  IN PTR f-nnc.sitioitb.cat.
+```
 
 Un comodín tipo `*-nnc` no vale en DNS (el asterisco solo funciona como etiqueta completa), por eso los hosts están puestos uno a uno.
 
 ```bash
 sudo named-checkconf
 sudo named-checkzone sitioitb.cat /etc/bind/db.sitioitb.cat
+sudo named-checkzone 20.0.10.in-addr.arpa /etc/bind/db.10.0.20
+sudo named-checkzone 10.0.10.in-addr.arpa /etc/bind/db.10.0.10
 sudo systemctl enable --now named
 sudo systemctl restart named
 ```
@@ -130,6 +148,7 @@ sudo systemctl restart named
 
 ```
 INTERFACESv4="enp3s0"
+INTERFACESv6=""
 ```
 
 `/etc/dhcp/dhcpd.conf`:
@@ -161,6 +180,7 @@ MySQL 8. Para que la web de `W-NNC` pueda conectar, MySQL escucha en todas las i
 
 ```ini
 bind-address = 0.0.0.0
+local_infile = 1
 ```
 
 ```bash
@@ -168,16 +188,16 @@ sudo systemctl enable --now mysql
 sudo systemctl restart mysql
 ```
 
-Base de datos y usuario (acceso desde local, DMZ e INTRANET):
+Base de datos y usuario: acceso administrativo desde `localhost` y la INTRANET, y permisos de solo lectura (`SELECT`) restringidos exclusivamente a `W-NNC` (`10.0.10.10`):
 
 ```sql
 SET GLOBAL local_infile = 1;
-CREATE DATABASE equipaments CHARACTER SET utf8mb4;
-CREATE USER 'bchecker'@'localhost' IDENTIFIED BY 'bchecker121';
-CREATE USER 'bchecker'@'10.0.10.%' IDENTIFIED BY 'bchecker121';
-CREATE USER 'bchecker'@'10.0.20.%' IDENTIFIED BY 'bchecker121';
+CREATE DATABASE IF NOT EXISTS equipaments CHARACTER SET utf8mb4;
+CREATE USER IF NOT EXISTS 'bchecker'@'localhost' IDENTIFIED BY 'bchecker121';
+CREATE USER IF NOT EXISTS 'bchecker'@'10.0.10.10' IDENTIFIED BY 'bchecker121';
+CREATE USER IF NOT EXISTS 'bchecker'@'10.0.20.%' IDENTIFIED BY 'bchecker121';
 GRANT ALL PRIVILEGES ON equipaments.* TO 'bchecker'@'localhost';
-GRANT ALL PRIVILEGES ON equipaments.* TO 'bchecker'@'10.0.10.%';
+GRANT SELECT ON equipaments.* TO 'bchecker'@'10.0.10.10';
 GRANT ALL PRIVILEGES ON equipaments.* TO 'bchecker'@'10.0.20.%';
 FLUSH PRIVILEGES;
 ```
@@ -185,7 +205,7 @@ FLUSH PRIVILEGES;
 CSV: listado de equipamientos de educación de la ciudad de Barcelona (Open Data BCN).
 
 ```bash
-curl -L -o /tmp/equip.csv "https://opendata-ajuntament.barcelona.cat/data/dataset/f36b60f2-9541-4d08-b0f9-b0a9313fab3d/resource/29d9ff10-6892-4f16-9012-d5c4997857e7/download"
+curl -fsSL -o /tmp/equip.csv "https://opendata-ajuntament.barcelona.cat/data/dataset/f36b60f2-9541-4d08-b0f9-b0a9313fab3d/resource/29d9ff10-6892-4f16-9012-d5c4997857e7/download"
 ```
 
 El fichero viene en UTF-16, así que antes de cargarlo hay que pasarlo a UTF-8 y limpiarlo:
@@ -218,7 +238,7 @@ sql += "FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' LINES TERMINATED BY
 open('/tmp/load.sql', 'w').write(sql)
 PY
 
-mysql --local-infile=1 equipaments < /tmp/load.sql
+sudo mysql --local-infile=1 equipaments < /tmp/load.sql
 ```
 
 ## Comprobación de B-NNC
@@ -226,8 +246,8 @@ mysql --local-infile=1 equipaments < /tmp/load.sql
 Servicios y puertos:
 
 ```bash
-systemctl is-active ssh named isc-dhcp-server mysql
-ss -tln | grep -E ':22 |:3306 '
+systemctl is-active ssh named isc-dhcp-server mysql nagios4 apache2
+ss -tln | grep -E ':22 |:80 |:3306 '
 ss -uln | grep -E ':53 |:67 '
 ```
 
@@ -254,11 +274,11 @@ DHCP: arrancar `PC-Linux` y `PC-W11` en la INTRANET y comprobar que reciben IP e
 MySQL:
 
 ```bash
-mysql -e "SELECT COUNT(*) FROM equipaments.equipaments;"
+sudo mysql -e "SELECT COUNT(*) FROM equipaments.equipaments;"
 mysql -h 10.0.20.10 -u bchecker -pbchecker121 equipaments -e "SELECT name FROM equipaments LIMIT 5;"
 ```
 
-Desde `W-NNC`, la aplicación web tiene que poder conectar a `10.0.20.10:3306` y mostrar el contenido de la tabla `equipaments`.
+Desde `W-NNC`, la aplicación web conecta a `10.0.20.10:3306` y muestra el contenido de la tabla `equipaments`.
 
 ---
 

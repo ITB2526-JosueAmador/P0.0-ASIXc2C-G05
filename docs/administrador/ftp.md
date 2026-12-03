@@ -5,21 +5,17 @@
 | Campo | Valor |
 | :--- | :--- |
 | Hostname | `f-nnc` (alias `f-ncc` y `f-nnc.sitioitb.cat`) |
-| Sistema | Ubuntu Server 24.04 LTS |
+| Sistema | Ubuntu Server 26.10 |
 | Zona | DMZ `10.0.10.0/24` |
 | IP | `10.0.10.20/24` (interfaz `enp2s0`) |
-| Puerta de enlace | `R-NNC` (`10.0.10.1`) solo para la INTRANET; la ruta por defecto sale por `enp1s0` (ver [riesgos](../gestion.md#riesgos-técnicos-y-mejoras)) |
+| Puerta de enlace | `10.0.10.1` (`R-NNC`) |
+| DNS | `8.8.8.8`, `1.1.1.1` (a través de `R-NNC`) |
 | Servicios | FTP/FTPS (`vsftpd`) y SSH |
 | Usuario | `bchecker` / `bchecker121` |
 
 ## Configuración de red de F-NNC
 
-| Interfaz | IP | Uso |
-| :--- | :--- | :--- |
-| `enp1s0` | DHCP | Salida a Internet (NAT de la plataforma de virtualización) |
-| `enp2s0` | `10.0.10.20/24` | DMZ, conectada a `R-NNC` |
-
-Se añade una ruta estática hacia la INTRANET a través del router. Así, los clientes de `10.0.20.0/24` pueden usar el FTP y la respuesta vuelve por `R-NNC` en lugar de intentar salir por otra interfaz.
+La interfaz `enp2s0` está conectada a la DMZ de `R-NNC` (`enp3s0`, `10.0.10.1`). Toda salida hacia Internet o hacia la INTRANET pasa obligatoriamente por `R-NNC` para no saltarse el cortafuegos ni provocar enrutamiento asimétrico.
 
 ```yaml
 # /etc/netplan/60-static-enp2s0.yaml
@@ -27,11 +23,14 @@ network:
   version: 2
   ethernets:
     enp2s0:
+      dhcp4: no
       addresses:
         - 10.0.10.20/24
       routes:
-        - to: 10.0.20.0/24
+        - to: default
           via: 10.0.10.1
+      nameservers:
+        addresses: [8.8.8.8, 1.1.1.1]
 ```
 
 ```bash
@@ -55,6 +54,7 @@ sudo usermod -aG sudo bchecker
 ## Acceso SSH a F-NNC
 
 ```bash
+sudo apt-get update
 sudo apt-get install -y openssh-server
 sudo systemctl enable --now ssh
 ```
@@ -68,7 +68,7 @@ ssh bchecker@10.0.10.20
 ## Instalación y configuración de vsftpd
 
 ```bash
-sudo apt-get install -y vsftpd
+sudo apt-get install -y vsftpd ssl-cert
 sudo cp /etc/vsftpd.conf /etc/vsftpd.conf.orig
 ```
 
@@ -85,6 +85,10 @@ use_localtime=YES
 xferlog_enable=YES
 connect_from_port_20=YES
 ftpd_banner=Servidor FTP F-NNC
+
+# Límites frente a saturación de conexiones
+max_clients=50
+max_per_ip=5
 
 # Cada usuario encerrado en su home
 chroot_local_user=YES
@@ -103,14 +107,15 @@ userlist_enable=YES
 userlist_file=/etc/vsftpd.userlist
 userlist_deny=NO
 
-# FTPS explícito opcional (TLS)
+# FTPS explícito opcional (TLS 1.2/1.3, sin TLS 1.0 ni cifrados débiles)
 ssl_enable=YES
 allow_anon_ssl=NO
 force_local_logins_ssl=NO
 force_local_data_ssl=NO
-ssl_tlsv1=YES
+ssl_tlsv1=NO
 ssl_sslv2=NO
 ssl_sslv3=NO
+ssl_ciphers=HIGH
 require_ssl_reuse=NO
 rsa_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
 rsa_private_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
@@ -137,9 +142,10 @@ sudo systemctl restart vsftpd
 | `chroot_local_user=YES` | Cada usuario queda encerrado en su home y no puede ver el resto del sistema. |
 | `allow_writeable_chroot=YES` | vsftpd se niega a encerrar a un usuario en un directorio en el que puede escribir; esta opción lo permite, porque el home de `bchecker` es escribible. |
 | `userlist_deny=NO` | Lista blanca: solo entran los usuarios incluidos en `/etc/vsftpd.userlist`. |
+| `max_clients=50` / `max_per_ip=5` | Evita que un cliente agote todas las conexiones simultáneas. |
 | `pasv_min_port` / `pasv_max_port` (`40000`-`40100`) | Rango acotado para poder abrirlo y redirigirlo en el firewall de `R-NNC`. |
 | `pasv_address=10.0.10.20` | IP de la DMZ que el servidor anuncia a los clientes en modo pasivo. |
-| `ssl_enable=YES` sin forzar | Permite FTPS (TLS explícito) sin impedir el uso de clientes FTP simples. |
+| `ssl_enable=YES` sin TLS 1.0 (`ssl_tlsv1=NO`, `ssl_ciphers=HIGH`) | Permite FTPS (TLS 1.2/1.3) sin aceptar protocolos ni cifrados obsoletos, manteniendo compatibilidad con clientes FTP simples. |
 
 Con los clientes de la INTRANET solo funciona el **modo pasivo**: en modo activo es el servidor quien abre la conexión de datos hacia el cliente, y `R-NNC` no deja pasar conexiones iniciadas desde la DMZ hacia la INTRANET.
 
@@ -178,7 +184,7 @@ En el propio servidor:
 
 ```bash
 hostname
-ip r | grep 10.0.20
+ip r | grep default
 ss -ltnp | grep -E ':(21|22)\s'
 systemctl is-active vsftpd ssh
 ```
