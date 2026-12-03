@@ -19,6 +19,7 @@ La planificación de tareas se organiza en ProofHub con un backlog y 3 sprints q
 | Campo | Valor |
 | :--- | :--- |
 | Proyecto en ProofHub | `P0.0-ASIXc2C-G05` |
+| Enlace al proyecto | [Tablero en ProofHub](https://itecbcn.proofhub.com/bappswift/#app/todos/project-9763754001/list-271639098455) |
 | Grupo | `ASIXc2C-G05` |
 | Duración | 6 semanas (07/10/2026 - 18/11/2026) |
 | Sprints | 3 sprints quincenales de 10 horas |
@@ -29,7 +30,11 @@ La planificación de tareas se organiza en ProofHub con un backlog y 3 sprints q
 | Sprint 2 | 21/10/2026 - 03/11/2026 | Servidor web base y cortafuegos | Configuración inicial de `nginx`, matriz de conectividad, reglas `nftables` y revisión de la justificación técnica |
 | Sprint 3 | 04/11/2026 - 18/11/2026 | Despliegue de servicios e infraestructura | Configuración de `R-NNC`, servicios de `B-NNC` (MySQL, DNS, DHCP), servidor FTP `F-NNC`, aplicación web, monitorización y automatización |
 
-### Capturas de los sprints
+### Capturas de ProofHub
+
+#### Tablero inicial
+
+![Tablero inicial en ProofHub.](../Imagenes/proofhub/inici.png)
 
 #### Sprint 1 (07/10/2026 - 20/10/2026)
 
