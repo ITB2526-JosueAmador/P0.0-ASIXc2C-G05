@@ -1,4 +1,4 @@
-# Projecte-Zero
+# P0.0-ASIXc2C-G05
 
 Proyecto **P0.0 – Desplegament de la infraestructura** del grupo `ASIXc2C-G05`: despliegue de una infraestructura de red multicapa (WAN, DMZ e INTRANET) para el dominio `sitioitb.cat`, con servicios web, FTP, base de datos, DNS, DHCP y monitorización.
 
@@ -55,7 +55,7 @@ La documentación está separada según quién la va a leer:
 ## Estructura del repositorio
 
 ```
-projecte-zero/
+P0.0-ASIXc2C-G05/
 ├── README.md                      portada e índice de la documentación
 ├── Imagenes/                      esquema de red, gifs de servicios y capturas
 │   ├── RedProyecto.png

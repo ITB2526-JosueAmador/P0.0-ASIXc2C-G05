@@ -70,14 +70,14 @@ El código y los ficheros de configuración están en la carpeta [`web/`](../../
 - [`web/sitioitb-web.service`](../../web/sitioitb-web.service): unidad `systemd` de Gunicorn en `127.0.0.1:5000`.
 - [`web/nginx.conf`](../../web/nginx.conf): configuración completa de `nginx`.
 
-Despliegue en `W-NNC` (asumiendo el repositorio clonado en `~/projecte-zero`):
+Despliegue en `W-NNC` (asumiendo el repositorio clonado en `~/P0.0-ASIXc2C-G05`):
 
 ```bash
 sudo mkdir -p /opt/sitioitb-web
-sudo cp -r ~/projecte-zero/web/* /opt/sitioitb-web/
+sudo cp -r ~/P0.0-ASIXc2C-G05/web/* /opt/sitioitb-web/
 sudo chown -R www-data:www-data /opt/sitioitb-web
 
-sudo cp ~/projecte-zero/web/sitioitb-web.service /etc/systemd/system/
+sudo cp ~/P0.0-ASIXc2C-G05/web/sitioitb-web.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now sitioitb-web
 ```
@@ -125,7 +125,7 @@ http {
 Se aplica y valida la configuración:
 
 ```bash
-sudo cp ~/projecte-zero/web/nginx.conf /etc/nginx/nginx.conf
+sudo cp ~/P0.0-ASIXc2C-G05/web/nginx.conf /etc/nginx/nginx.conf
 sudo nginx -t
 sudo systemctl enable --now nginx
 sudo systemctl reload nginx

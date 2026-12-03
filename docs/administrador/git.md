@@ -34,7 +34,7 @@ git config --global init.defaultBranch main
 
 | Comando | Para qué sirve |
 | :--- | :--- |
-| `git clone git@github.com:ITB2526-JosueAmador/Projecte-Zero.git ~/projecte-zero` | Descarga el repositorio la primera vez, en la carpeta `~/projecte-zero` |
+| `git clone git@github.com:ITB2526-JosueAmador/P0.0-ASIXc2C-G05.git ~/P0.0-ASIXc2C-G05` | Descarga el repositorio la primera vez, en la carpeta `~/P0.0-ASIXc2C-G05` |
 | `git status` | Ver qué ha cambiado |
 | `git add .` | Preparar los cambios para el commit |
 | `git commit -m "mensaje"` | Guardar los cambios en local con un mensaje |
@@ -55,8 +55,8 @@ Comprobación:
 
 ```bash
 ssh -T git@github.com
-git -C ~/projecte-zero status
-git -C ~/projecte-zero push
+git -C ~/P0.0-ASIXc2C-G05 status
+git -C ~/P0.0-ASIXc2C-G05 push
 ```
 
 ---

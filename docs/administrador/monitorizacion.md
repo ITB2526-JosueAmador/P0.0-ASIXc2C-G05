@@ -48,7 +48,7 @@ authorized_for_all_host_commands=nagiosadmin,bchecker
 
 ## Equipos y servicios vigilados
 
-Fichero `/etc/nagios4/conf.d/projecte-zero.cfg`:
+Fichero `/etc/nagios4/conf.d/sitioitb.cfg`:
 
 ```
 define host {

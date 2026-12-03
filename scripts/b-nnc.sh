@@ -226,7 +226,7 @@ if [[ -f /etc/nagios4/cgi.cfg ]]; then
   done
 fi
 
-cat > /etc/nagios4/conf.d/projecte-zero.cfg <<'EOF'
+cat > /etc/nagios4/conf.d/sitioitb.cfg <<'EOF'
 define host {
     use                     generic-host
     host_name               r-nnc
